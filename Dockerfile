@@ -17,8 +17,10 @@ ENV PATH="/opt/venv/bin:${PATH}"
 # Ensure git trusts the mounted repo directory
 RUN git config --global --add safe.directory /data/repo
 
-# Pre-accept Android SDK licenses if not already accepted
-RUN yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
+# Upgrade Flutter stable so Dart SDK satisfies ^3.12.2, then accept licenses
+RUN flutter upgrade --force \
+    && flutter --version \
+    && yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
 
 WORKDIR /app
 COPY app/ /app/
