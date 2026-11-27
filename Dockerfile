@@ -17,11 +17,16 @@ ENV PATH="/opt/venv/bin:${PATH}"
 # Ensure git trusts the mounted repo directory
 RUN git config --global --add safe.directory /data/repo
 
-# Switch off detached tag onto stable channel, upgrade so Dart SDK >= 3.12.2, then accept licenses
-RUN flutter channel stable \
-    && flutter upgrade --force \
+# Re-attach official Flutter remote and update to latest stable (Dart >= 3.12.2)
+RUN FLUTTER_DIR="$(dirname "$(dirname "$(which flutter)")")" \
+    && (git -C "$FLUTTER_DIR" remote set-url origin https://github.com/flutter/flutter.git \
+        || git -C "$FLUTTER_DIR" remote add origin https://github.com/flutter/flutter.git) \
+    && git -C "$FLUTTER_DIR" fetch --depth 1 origin stable \
+    && git -C "$FLUTTER_DIR" checkout -B stable origin/stable \
     && flutter --version \
-    && yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
+    && flutter precache --android
+
+RUN yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
 
 WORKDIR /app
 COPY app/ /app/
