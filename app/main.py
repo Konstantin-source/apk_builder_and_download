@@ -20,6 +20,7 @@ GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 DEFAULT_BRANCH = os.environ.get("DEFAULT_BRANCH", "dev")
 AUTH_USER = os.environ.get("AUTH_USER", "")
 AUTH_PASS = os.environ.get("AUTH_PASS", "")
+GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "").strip()
 REPO_DIR = Path(os.environ.get("REPO_DIR", "/data/repo"))
 APK_DIR = Path(os.environ.get("APK_DIR", "/data/apks"))
 KEEP_APKS = max(1, int(os.environ.get("KEEP_APKS", "5")))
@@ -137,7 +138,10 @@ async def run_streamed_cmd(
     cwd: Optional[Path] = None,
     env: Optional[dict[str, str]] = None,
 ) -> int:
-    state.append_log(f"$ {' '.join(cmd)}")
+    masked_cmd = [
+        re.sub(r"(GOOGLE_MAPS_API_KEY)=.+", r"\1=***", part) for part in cmd
+    ]
+    state.append_log(f"$ {' '.join(masked_cmd)}")
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         cwd=str(cwd) if cwd else None,
@@ -244,6 +248,8 @@ async def execute_build(req: BuildRequest) -> None:
                 raise RuntimeError("flutter test failed.")
 
         build_cmd = ["flutter", "build", "apk", f"--{req.build_type}"]
+        if GOOGLE_MAPS_API_KEY:
+            build_cmd.append(f"--dart-define=GOOGLE_MAPS_API_KEY={GOOGLE_MAPS_API_KEY}")
         if req.backend_mode == "emulator":
             build_cmd.append("--dart-define=USE_EMULATOR=true")
             if req.emulator_host:
