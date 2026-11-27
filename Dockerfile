@@ -22,7 +22,7 @@ RUN FLUTTER_DIR="$(dirname "$(dirname "$(which flutter)")")" \
     && (git -C "$FLUTTER_DIR" remote set-url origin https://github.com/flutter/flutter.git \
         || git -C "$FLUTTER_DIR" remote add origin https://github.com/flutter/flutter.git) \
     && git -C "$FLUTTER_DIR" fetch --depth 1 origin stable \
-    && git -C "$FLUTTER_DIR" checkout -B stable origin/stable \
+    && git -C "$FLUTTER_DIR" checkout -B stable FETCH_HEAD \
     && flutter --version \
     && flutter precache --android
 
