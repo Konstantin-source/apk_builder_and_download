@@ -21,8 +21,9 @@ RUN git config --global --add safe.directory /data/repo
 RUN FLUTTER_DIR="$(dirname "$(dirname "$(which flutter)")")" \
     && (git -C "$FLUTTER_DIR" remote set-url origin https://github.com/flutter/flutter.git \
         || git -C "$FLUTTER_DIR" remote add origin https://github.com/flutter/flutter.git) \
-    && git -C "$FLUTTER_DIR" fetch --depth 1 origin stable \
+    && git -C "$FLUTTER_DIR" fetch --depth 1 --tags origin stable \
     && git -C "$FLUTTER_DIR" checkout -B stable FETCH_HEAD \
+    && rm -f "$FLUTTER_DIR/bin/cache/flutter.version.json" \
     && flutter --version \
     && flutter precache --android
 
