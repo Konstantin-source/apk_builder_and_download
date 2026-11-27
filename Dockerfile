@@ -17,8 +17,9 @@ ENV PATH="/opt/venv/bin:${PATH}"
 # Ensure git trusts the mounted repo directory
 RUN git config --global --add safe.directory /data/repo
 
-# Upgrade Flutter stable so Dart SDK satisfies ^3.12.2, then accept licenses
-RUN flutter upgrade --force \
+# Switch off detached tag onto stable channel, upgrade so Dart SDK >= 3.12.2, then accept licenses
+RUN flutter channel stable \
+    && flutter upgrade --force \
     && flutter --version \
     && yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
 
