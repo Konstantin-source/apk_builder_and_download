@@ -1,10 +1,10 @@
 # Respawn APK Builder
 
-Schlanker Docker-Stack (Traefik + Flutter/Android SDK + FastAPI Web-UI), um über **Tailscale** auf Port `5335` spontan vom Handy oder Desktop Android-APKs für [`bimooo-app/mobile-app`](https://github.com/bimooo-app/mobile-app) zu bauen und direkt herunterzuladen.
+Schlanker Docker-Container (Flutter + Android SDK + FastAPI Web-UI), um über **Tailscale** auf Port `5335` spontan vom Handy oder Desktop Android-APKs für [`bimooo-app/mobile-app`](https://github.com/bimooo-app/mobile-app) zu bauen und direkt herunterzuladen.
 
 ## Features
 
-- **Tailscale + Port `5335` + BasicAuth:** Kein öffentliches Port-Forwarding und keine Domain nötig. Traefik nimmt Anfragen auf Port `5335` an, schützt sie per BasicAuth und leitet intern an den Container-Port `8080` weiter. Der Traffic selbst ist durch Tailscale (WireGuard) verschlüsselt.
+- **Direkt auf Port `5335` (kein Traefik-Container auf dem Server nötig):** Der Container exponiert `5335:8080`. Optionaler BasicAuth-Schutz direkt über `AUTH_USER` / `AUTH_PASS` in `.env` (und falls du deinen eigenen Traefik auf dem Client davor schaltest, kannst du `AUTH_USER`/`AUTH_PASS` einfach leer lassen).
 - **Privates GitHub-Repo:** Authentifizierung per GitHub PAT über `GIT_ASKPASS` (Token landet weder in `.git/config` noch in Logs).
 - **Passend für `mobile-app`:**
   - **Dev Firebase (`respawn-732bb`)**: Standard-Build (`lib/main.dart`, `USE_EMULATOR=false`, `AndroidDebugProvider`).
@@ -15,31 +15,23 @@ Schlanker Docker-Stack (Traefik + Flutter/Android SDK + FastAPI Web-UI), um übe
 
 ## Einrichtung auf dem Server
 
-1. **Repository auf den Server kopieren/klonen**, z. B. nach `/opt/apk-builder`:
+1. **Repository klonen:**
    ```bash
-   cd /opt
-   git clone <dein-repo-url> apk-builder
-   cd apk-builder
+   cd /opt/apk-builder   # oder dein Wunschpfad
+   git clone https://github.com/Konstantin-source/apk_builder_and_download.git .
    cp .env.example .env
    ```
 
-2. **GitHub PAT in `.env` eintragen** (`GITHUB_TOKEN=...`).
-   - *Hinweis zur Laufzeit:* Ein **Fine-Grained PAT** läuft bei GitHub nach maximal **1 Jahr** ab (danach einfach in `.env` ersetzen und `docker compose up -d` ausführen). Ein **Classic PAT** kann theoretisch „No expiration“ haben, hat dafür aber Zugriff auf alle Repos. Alternativ läuft ein **SSH Deploy Key** nie ab.
+2. **`.env` anpassen:**
+   - `AUTH_USER` & `AUTH_PASS` (für den Browser-Login; leer lassen, wenn kein Login gewünscht ist)
+   - `GITHUB_TOKEN=github_pat_...` (dein PAT für `bimooo-app/mobile-app`)
 
-3. **BasicAuth-Passwort-Hash erzeugen:**
-   ```bash
-   # Falls htpasswd nicht installiert ist: sudo apt-get install -y apache2-utils
-   htpasswd -nbB admin 'dein-sicheres-passwort'
-   ```
-   > **Wichtig:** Jedes `$` im Hash in der `.env` als `$$` verdoppeln (z. B. `admin:$$2y$$05$$...`), damit Docker Compose es nicht als Variable interpretiert.
-
-4. **Starten:**
+3. **Starten:**
    ```bash
    docker compose up -d --build
    ```
 
-5. **Im Browser / auf dem Handy (mit aktivem Tailscale) öffnen:**
+4. **Über Tailscale öffnen:**
+   ```text
+   http://<DEINE-TAILSCALE-IP>:5335
    ```
-   http://<tailscale-ip-oder-hostname>:5335
-   ```
-   *(Optional: Falls du HTTPS über Tailscale MagicDNS möchtest, kannst du auf dem Server `tailscale serve --bg 5335` ausführen.)*

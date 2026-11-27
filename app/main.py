@@ -1,21 +1,25 @@
 import asyncio
+import base64
 import json
 import os
 import re
+import secrets
 import shutil
 import stat
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 REPO_URL = os.environ.get("GITHUB_REPO", "https://github.com/bimooo-app/mobile-app.git")
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 DEFAULT_BRANCH = os.environ.get("DEFAULT_BRANCH", "dev")
+AUTH_USER = os.environ.get("AUTH_USER", "")
+AUTH_PASS = os.environ.get("AUTH_PASS", "")
 REPO_DIR = Path(os.environ.get("REPO_DIR", "/data/repo"))
 APK_DIR = Path(os.environ.get("APK_DIR", "/data/apks"))
 KEEP_APKS = max(1, int(os.environ.get("KEEP_APKS", "5")))
@@ -25,6 +29,28 @@ BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
 HOST_RE = re.compile(r"^[A-Za-z0-9.:-]+$")
 
 app = FastAPI(title="Respawn APK Builder", version="1.0.0")
+
+
+@app.middleware("http")
+async def basic_auth_middleware(request: Request, call_next):
+    if AUTH_USER and AUTH_PASS:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Basic "):
+            try:
+                decoded = base64.b64decode(auth_header[6:]).decode("utf-8")
+                user, _, password = decoded.partition(":")
+                if secrets.compare_digest(user, AUTH_USER) and secrets.compare_digest(
+                    password, AUTH_PASS
+                ):
+                    return await call_next(request)
+            except Exception:
+                pass
+        return Response(
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="Respawn APK Builder"'},
+            content="Unauthorized",
+        )
+    return await call_next(request)
 
 STATIC_DIR = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

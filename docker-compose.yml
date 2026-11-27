@@ -1,19 +1,4 @@
 services:
-  traefik:
-    image: traefik:v3.2
-    container_name: traefik
-    restart: unless-stopped
-    command:
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
-      - "--entrypoints.apk.address=:5335"
-    ports:
-      - "5335:5335"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      - web
-
   apk-builder:
     build: .
     container_name: apk-builder
@@ -25,23 +10,10 @@ services:
       - APK_DIR=/data/apks
       - GRADLE_USER_HOME=/root/.gradle
       - PUB_CACHE=/root/.pub-cache
+    ports:
+      - "5335:8080"
     volumes:
       - ./data/repo:/data/repo
       - ./data/apks:/data/apks
       - ./data/gradle:/root/.gradle
       - ./data/pub:/root/.pub-cache
-    networks:
-      - web
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=web"
-      - "traefik.http.routers.apk-builder.rule=PathPrefix(`/`)"
-      - "traefik.http.routers.apk-builder.entrypoints=apk"
-      - "traefik.http.routers.apk-builder.middlewares=apk-auth"
-      - "traefik.http.middlewares.apk-auth.basicauth.users=${TRAEFIK_AUTH_USERS}"
-      - "traefik.http.services.apk-builder.loadbalancer.server.port=8080"
-
-networks:
-  web:
-    name: web
-    driver: bridge
