@@ -222,7 +222,7 @@ async def execute_build(req: BuildRequest) -> None:
 
         state.append_log(f"==> Checking out origin/{req.branch}...")
         for cmd in (
-            ["git", "checkout", "-B", req.branch, f"origin/{req.branch}"],
+            ["git", "checkout", "-f", "-B", req.branch, f"origin/{req.branch}"],
             ["git", "reset", "--hard", f"origin/{req.branch}"],
             ["git", "clean", "-fd"],
         ):
